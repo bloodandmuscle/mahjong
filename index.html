@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahjong Solitaire</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a4d2e 0%, #0f3620 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: #2d5a3d;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #f5deb3;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: rgba(245, 222, 179, 0.1);
+            padding: 15px 25px;
+            border-radius: 8px;
+            border: 2px solid #f5deb3;
+            color: #f5deb3;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .stat-value {
+            color: #ffd700;
+            font-size: 1.3em;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #1a4d2e;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.6);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #87ceeb, #b0e0e6);
+            color: #1a4d2e;
+            box-shadow: 0 4px 15px rgba(135, 206, 235, 0.4);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(135, 206, 235, 0.6);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(0);
+        }
+
+        .game-board {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .board-container {
+            position: relative;
+            width: 600px;
+            height: 400px;
+            background: linear-gradient(135deg, #1a4d2e 0%, #0f3620 100%);
+            border: 3px solid #f5deb3;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .tiles-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .tile {
+            position: absolute;
+            width: 50px;
+            height: 60px;
+            background: linear-gradient(135deg, #f5deb3 0%, #ffe8b6 50%, #f5deb3 100%);
+            border: 2px solid #d4a574;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            user-select: none;
+            color: #333;
+        }
+
+        .tile:hover:not(.disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .tile.selected {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+            border: 3px solid #ff6b6b;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .tile.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .tile.matched {
+            animation: fadeOut 0.5s ease forwards;
+        }
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+        }
+
+        .message {
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.win {
+            background: linear-gradient(135deg, #90ee90, #32cd32);
+            color: #1a4d2e;
+            box-shadow: 0 4px 15px rgba(50, 205, 50, 0.4);
+        }
+
+        .message.lose {
+            background: linear-gradient(135deg, #ff6b6b, #ff4444);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .message.info {
+            background: linear-gradient(135deg, #87ceeb, #b0e0e6);
+            color: #1a4d2e;
+            box-shadow: 0 4px 15px rgba(135, 206, 235, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .board-container {
+                width: 100%;
+                max-width: 500px;
+                height: 350px;
+            }
+
+            .tile {
+                width: 45px;
+                height: 55px;
+                font-size: 1em;
+            }
+
+            .stats {
+                gap: 15px;
+            }
+
+            .stat-item {
+                padding: 10px 15px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🀄 Mahjong Solitaire 🀄</h1>
+            <div class="stats">
+                <div class="stat-item">Kalan Taş: <span class="stat-value" id="tilesLeft">144</span></div>
+                <div class="stat-item">Hamleler: <span class="stat-value" id="moves">0</span></div>
+                <div class="stat-item">Skor: <span class="stat-value" id="score">0</span></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-primary" id="newGameBtn">Yeni Oyun</button>
+            <button class="btn-secondary" id="shuffleBtn">Karıştır</button>
+        </div>
+
+        <div class="game-board">
+            <div class="board-container">
+                <div class="tiles-container" id="tilesContainer"></div>
+            </div>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        const TILE_TYPES = {
+            BAMBOO: ['🎋', '🎋', '🎋', '🎋', '🎋', '🎋', '🎋', '🎋', '🎋'],
+            CHARACTER: ['🀄', '🀄', '🀀', '🀀', '🀁', '🀁', '🀂', '🀂', '🀃'],
+            DOT: ['●', '●', '●', '●', '●', '●', '●', '●', '●'],
+            HONOR: ['🐉', '🐉', '🦅', '🦅', '🐲', '🐲', '🦁', '🦁', '🐯'],
+            SEASON: ['🌸', '🌸', '🌺', '🌺', '🍂', '🍂', '❄️', '❄️'],
+            FLOWER: ['🌼', '🌼', '🌻', '🌻', '🌷', '🌷', '🌹', '🌹']
+        };
+
+        class MahjongGame {
+            constructor() {
+                this.tiles = [];
+                this.selectedTile = null;
+                this.moves = 0;
+                this.score = 0;
+                this.gameOver = false;
+                this.init();
+            }
+
+            init() {
+                this.createTiles();
+                this.arrangeTurtleLayout();
+                this.render();
+                this.updateStats();
+            }
+
+            createTiles() {
+                this.tiles = [];
+                let id = 0;
+
+                for (let type in TILE_TYPES) {
+                    for (let symbol of TILE_TYPES[type]) {
+                        this.tiles.push({
+                            id: id++,
+                            type: type,
+                            symbol: symbol,
+                            x: 0,
+                            y: 0,
+                            z: 0,
+                            matched: false
+                        });
+                    }
+                }
+            }
+
+            arrangeTurtleLayout() {
+                const positions = this.generateTurtleLayout();
+                this.tiles.forEach((tile, index) => {
+                    if (index < positions.length) {
+                        tile.x = positions[index].x;
+                        tile.y = positions[index].y;
+                        tile.z = positions[index].z;
+                    }
+                });
+            }
+
+            generateTurtleLayout() {
+                const positions = [];
+                const baseX = 50;
+                const baseY = 30;
+                const tileWidth = 55;
+                const tileHeight = 65;
+                const layerHeight = 8;
+
+                // Layer 0 (bottom) - 8x6 = 48 tiles
+                for (let row = 0; row < 6; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        positions.push({
+                            x: baseX + col * tileWidth,
+                            y: baseY + row * tileHeight,
+                            z: 0
+                        });
+                    }
+                }
+
+                // Layer 1 - 6x4 = 24 tiles
+                for (let row = 0; row < 4; row++) {
+                    for (let col = 0; col < 6; col++) {
+                        positions.push({
+                            x: baseX + (col + 1) * tileWidth,
+                            y: baseY + (row + 1) * tileHeight,
+                            z: 1
+                        });
+                    }
+                }
+
+                // Layer 2 - 4x2 = 8 tiles
+                for (let row = 0; row < 2; row++) {
+                    for (let col = 0; col < 4; col++) {
+                        positions.push({
+                            x: baseX + (col + 2) * tileWidth,
+                            y: baseY + (row + 2) * tileHeight,
+                            z: 2
+                        });
+                    }
+                }
+
+                // Layer 3 (top) - 2x1 = 2 tiles
+                for (let col = 0; col < 2; col++) {
+                    positions.push({
+                        x: baseX + (col + 3) * tileWidth,
+                        y: baseY + 3 * tileHeight,
+                        z: 3
+                    });
+                }
+
+                // Layer 4 (peak) - 1 tile
+                positions.push({
+                    x: baseX + 4 * tileWidth,
+                    y: baseY + 2 * tileHeight,
+                    z: 4
+                });
+
+                return positions;
+            }
+
+            isTileFree(tile) {
+                if (tile.matched) return false;
+
+                // Check if any tile is on top
+                const hasTileOnTop = this.tiles.some(t => 
+                    !t.matched && 
+                    t.z === tile.z + 1 &&
+                    Math.abs(t.x - tile.x) < 10 &&
+                    Math.abs(t.y - tile.y) < 10
+                );
+
+                if (hasTileOnTop) return false;
+
+                // Check if left or right side is open
+                const leftBlocked = this.tiles.some(t =>
+                    !t.matched &&
+                    t.z === tile.z &&
+                    t.x === tile.x - 55 &&
+                    Math.abs(t.y - tile.y) < 10
+                );
+
+                const rightBlocked = this.tiles.some(t =>
+                    !t.matched &&
+                    t.z === tile.z &&
+                    t.x === tile.x + 55 &&
+                    Math.abs(t.y - tile.y) < 10
+                );
+
+                return !(leftBlocked && rightBlocked);
+            }
+
+            canMatch(tile1, tile2) {
+                if (!tile1 || !tile2 || tile1.id === tile2.id) return false;
+
+                const matchRules = {
+                    SEASON: ['SEASON'],
+                    FLOWER: ['FLOWER'],
+                    BAMBOO: ['BAMBOO'],
+                    CHARACTER: ['CHARACTER'],
+                    DOT: ['DOT'],
+                    HONOR: ['HONOR']
+                };
+
+                const validMatches = matchRules[tile1.type] || [];
+                return validMatches.includes(tile2.type);
+            }
+
+            selectTile(tile) {
+                if (!this.isTileFree(tile) || tile.matched) return;
+
+                if (this.selectedTile && this.selectedTile.id === tile.id) {
+                    this.selectedTile = null;
+                    this.render();
+                    return;
+                }
+
+                if (this.selectedTile) {
+                    if (this.canMatch(this.selectedTile, tile)) {
+                        this.matchTiles(this.selectedTile, tile);
+                    } else {
+                        this.showMessage('Bu taşlar eşleşmiyor!', 'info');
+                        this.selectedTile = tile;
+                    }
+                } else {
+                    this.selectedTile = tile;
+                }
+
+                this.render();
+            }
+
+            matchTiles(tile1, tile2) {
+                tile1.matched = true;
+                tile2.matched = true;
+                this.moves++;
+                this.score += 10;
+                this.selectedTile = null;
+
+                this.render();
+                this.updateStats();
+                this.checkGameState();
+            }
+
+            checkGameState() {
+                const unmatchedTiles = this.tiles.filter(t => !t.matched);
+
+                if (unmatchedTiles.length === 0) {
+                    this.gameOver = true;
+                    this.showMessage(`🎉 Kazandınız! Skor: ${this.score}`, 'win');
+                    return;
+                }
+
+                const hasMove = unmatchedTiles.some(tile => {
+                    if (!this.isTileFree(tile)) return false;
+                    return unmatchedTiles.some(other => 
+                        other.id !== tile.id && this.canMatch(tile, other)
+                    );
+                });
+
+                if (!hasMove) {
+                    this.gameOver = true;
+                    this.showMessage(`❌ Oyun Bitti! Skor: ${this.score}`, 'lose');
+                }
+            }
+
+            shuffle() {
+                if (this.gameOver) return;
+
+                const unmatchedTiles = this.tiles.filter(t => !t.matched);
+                for (let i = unmatchedTiles.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [unmatchedTiles[i], unmatchedTiles[j]] = [unmatchedTiles[j], unmatchedTiles[i]];
+                }
+
+                const positions = this.generateTurtleLayout();
+                unmatchedTiles.forEach((tile, index) => {
+                    if (index < positions.length) {
+                        tile.x = positions[index].x;
+                        tile.y = positions[index].y;
+                        tile.z = positions[index].z;
+                    }
+                });
+
+                this.selectedTile = null;
+                this.render();
+                this.showMessage('Taşlar karıştırıldı!', 'info');
+            }
+
+            newGame() {
+                this.tiles = [];
+                this.selectedTile = null;
+                this.moves = 0;
+                this.score = 0;
+                this.gameOver = false;
+                const message = document.getElementById('message');
+                message.classList.remove('show');
+                this.init();
+            }
+
+            updateStats() {
+                const unmatchedCount = this.tiles.filter(t => !t.matched).length;
+                document.getElementById('tilesLeft').textContent = unmatchedCount;
+                document.getElementById('moves').textContent = this.moves;
+                document.getElementById('score').textContent = this.score;
+            }
+
+            showMessage(text, type) {
+                const message = document.getElementById('message');
+                message.textContent = text;
+                message.className = `message show ${type}`;
+            }
+
+            render() {
+                const container = document.getElementById('tilesContainer');
+                container.innerHTML = '';
+
+                const sortedTiles = [...this.tiles].sort((a, b) => a.z - b.z);
+
+                sortedTiles.forEach(tile => {
+                    if (tile.matched) return;
+
+                    const tileEl = document.createElement('div');
+                    tileEl.className = 'tile';
+                    if (this.selectedTile && this.selectedTile.id === tile.id) {
+                        tileEl.classList.add('selected');
+                    }
+                    if (!this.isTileFree(tile)) {
+                        tileEl.classList.add('disabled');
+                    }
+
+                    tileEl.style.left = tile.x + 'px';
+                    tileEl.style.top = tile.y + 'px';
+                    tileEl.style.zIndex = tile.z;
+                    tileEl.textContent = tile.symbol;
+
+                    tileEl.addEventListener('click', () => this.selectTile(tile));
+                    container.appendChild(tileEl);
+                });
+            }
+        }
+
+        let game;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            game = new MahjongGame();
+
+            document.getElementById('newGameBtn').addEventListener('click', () => {
+                game.newGame();
+            });
+
+            document.getElementById('shuffleBtn').addEventListener('click', () => {
+                game.shuffle();
+            });
+        });
+    </script>
+</body>
+</html>
